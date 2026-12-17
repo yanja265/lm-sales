@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B1B12">
+<title>Leather Matters Sales</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root {
+  color-scheme: light;
+  --ink: #241912;
+  --muted: #6F635B;
+  --line: #DCD5CE;
+  --bg: #EFEDEA;
+  --surface: #FFFFFF;
+  --saddle: #2B1B12;
+  --cognac: #8C4A1F;
+  --cognac-dark: #6B3613;
+  --stitch: #C9A27C;
+  --ok: #2E6A3B;
+  --warn: #A13A10;
+  --serif: "Noto Serif", Georgia, "Times New Roman", serif;
+  --sans: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --nav-h: 64px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--sans); -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--cognac); outline-offset: 2px; }
+
+/* header with the stitched edge */
+.top { background: var(--saddle); color: #F6EEE6; padding: calc(14px + env(safe-area-inset-top)) 18px 18px; position: relative; }
+.top::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 7px; border-bottom: 2px dashed var(--stitch); opacity: .7; }
+.brand { font: 600 15px/1.2 var(--serif); letter-spacing: .02em; color: var(--stitch); }
+.today { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.today-total { font: 600 30px/1.15 var(--serif); }
+.today-note { font-size: 14px; color: #D9C9BA; text-align: right; }
+
+main { max-width: 560px; margin: 0 auto; padding: 18px 16px 24px; }
+.tab { display: none; }
+.tab.active { display: block; }
+h1 { font: 600 22px/1.2 var(--serif); margin: 2px 0 14px; }
+h2 { font: 600 18px/1.25 var(--serif); margin: 26px 0 10px; }
+
+.field { display: block; margin: 0 0 14px; }
+.field > span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 5px; }
+.field em { font-style: normal; color: #9A8E85; }
+input[type=text], input[type=date], input[type=search], input:not([type]), select {
+  width: 100%; height: 50px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  padding: 0 14px; font-size: 17px;
+}
+input:focus, select:focus { border-color: var(--cognac); outline: none; box-shadow: 0 0 0 3px rgba(140,74,31,.15); }
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 22px, calc(100% - 14px) 22px; background-size: 6px 6px; background-repeat: no-repeat; }
+.row2 { display: grid; grid-template-columns: 9.5rem 1fr; gap: 12px; }
+
+.picker-btn { width: 100%; min-height: 62px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 9px 14px; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+.picker-btn .pk-code { font: 600 18px/1.2 var(--serif); }
+.picker-btn .pk-name { font-size: 14px; color: var(--muted); }
+.picker-btn.empty .pk-code { font: 400 17px/1.2 var(--sans); color: #9A8E85; }
+
+.stepper { display: grid; grid-template-columns: 46px 1fr 46px; height: 50px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.stepper button { border: 0; background: #F6F3F0; font-size: 24px; cursor: pointer; }
+.stepper input { border: 0; height: 48px; text-align: center; padding: 0; font: 600 19px var(--serif); border-radius: 0; }
+.stepper input:focus { box-shadow: none; }
+.amount input { font: 600 19px var(--serif); }
+
+.hint { font-size: 14px; color: var(--muted); margin: -6px 0 14px; min-height: 1px; }
+.hint.warn { color: var(--warn); font-weight: 600; }
+.hint.good { color: var(--ok); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 10px 14px; font-size: 15px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--saddle); border-color: var(--saddle); color: #fff; }
+
+.save { position: sticky; bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom)); width: 100%; height: 56px; margin-top: 8px;
+  border: 0; border-radius: 12px; background: var(--cognac); color: #fff; font: 600 18px var(--sans); cursor: pointer;
+  outline: 1.5px dashed rgba(255,232,210,.6); outline-offset: -7px; box-shadow: 0 6px 16px rgba(43,27,18,.18); }
+.save:disabled { background: #B7A89C; outline-color: rgba(255,255,255,.4); box-shadow: none; }
+.save:active:not(:disabled) { background: var(--cognac-dark); }
+.cost-field[hidden] { display: none; }
+
+/* records */
+.sendbox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.sendbox p { margin: 0 0 12px; }
+.sendbox .big { font: 600 20px/1.3 var(--serif); margin-bottom: 4px; }
+.sendbox .save { position: static; outline-offset: -7px; }
+.linkbtn { background: none; border: 0; color: var(--cognac); padding: 10px 0 0; font-size: 15px; text-decoration: underline; cursor: pointer; }
+.banner { background: #FBEDE3; border: 1px solid #E8C7AE; color: #6B3613; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
+.day { font: 600 15px var(--serif); color: var(--muted); margin: 18px 0 6px; }
+.rec { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+.rec > button.main { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 11px 14px; cursor: pointer; }
+.rec .t { font-weight: 600; }
+.rec .s { font-size: 14px; color: var(--muted); grid-column: 1; }
+.rec .a { font: 600 16px var(--serif); text-align: right; grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.rec .a small { display: block; font: 400 12px var(--sans); color: var(--muted); }
+.rec .unsent { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cognac); margin-right: 6px; vertical-align: 1px; }
+.rec .actions { display: none; padding: 0 14px 12px; }
+.rec.open .actions { display: flex; gap: 10px; }
+.rec .del { border: 1px solid #D9B8A6; background: #FFF5EF; color: var(--warn); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.empty { color: var(--muted); text-align: center; padding: 28px 10px; }
+.prodlist { font-size: 14px; color: var(--muted); }
+.prodlist div { padding: 6px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+.prow { display: grid; grid-template-columns: 1fr 8.5rem auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.prow b { font: 600 15px var(--serif); display: block; }
+.prow span { font-size: 13px; color: var(--muted); }
+.prow input { height: 42px; font: 600 16px var(--serif); padding: 0 10px; }
+.prow button { height: 42px; border: 1px solid var(--cognac); color: var(--cognac); background: var(--surface); border-radius: 8px; padding: 0 12px; cursor: pointer; }
+.prow.changed b::after { content: ' (changed on this phone)'; font: 400 12px var(--sans); color: var(--cognac); }
+
+/* picker */
+.sheet { position: fixed; inset: 0; background: var(--bg); z-index: 20; display: flex; flex-direction: column; }
+.sheet[hidden] { display: none; }
+.sheet-head { display: flex; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 14px 12px; background: var(--saddle); }
+.sheet-head input { flex: 1; height: 48px; border-radius: 10px; border: 0; }
+.sheet-head button { border: 0; background: transparent; color: #F6EEE6; font-size: 16px; padding: 0 6px; cursor: pointer; }
+.sheet-list { overflow-y: auto; flex: 1; padding: 4px 14px 30px; }
+.grp { font: 600 15px var(--serif); color: var(--muted); margin: 16px 0 6px; }
+.opt { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 6px; cursor: pointer; }
+.opt b { font: 600 16px var(--serif); }
+.opt span { font-size: 14px; color: var(--muted); }
+.opt .p { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 600 15px var(--serif); color: var(--ink); }
+
+/* bottom navigation */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 10; }
+.tabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; color: var(--muted); cursor: pointer; position: relative; }
+.tabs svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.tabs button[aria-selected="true"] { color: var(--cognac); font-weight: 600; }
+.badge { position: absolute; top: 7px; left: calc(50% + 6px); min-width: 18px; height: 18px; border-radius: 9px; background: var(--cognac); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; }
+.badge[hidden] { display: none; }
+
+.toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 78px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--saddle); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; max-width: 90vw; text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Leather Matters</div>
+  <div class="today">
+    <div class="today-total" id="todayTotal">MK 0</div>
+    <div class="today-note" id="todayNote">No sales yet today</div>
+  </div>
+</header>
+
+<main>
+  <!-- SALE -->
+  <form id="sale" class="tab active" novalidate autocomplete="off">
+    <h1>New sale</h1>
+    <label class="field"><span>Date</span><input type="date" name="date"></label>
+    <div class="field"><span>Product</span>
+      <button type="button" class="picker-btn empty" data-picker="sale"><span class="pk-code">Choose a product</span><span class="pk-name"></span></button>
+    </div>
+    <div class="row2">
+      <div class="field"><span>Quantity</span>
+        <div class="stepper"><button type="button" data-step="-1" aria-label="One less">−</button><input name="qty" inputmode="numeric" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="One more">+</button></div>
+      </div>
+      <label class="field amount"><span>Amount received (MK)</span><input name="amount" inputmode="numeric"></label>
+    </div>
+    <div class="hint" id="saleHint"></div>
+    <div class="field"><span>Paid by</span><div class="chips" data-name="payment"></div></div>
+    <label class="field"><span>Customer <em>optional</em></span><input name="customer"></label>
+    <label class="field"><span>Remarks <em>optional</em></span><input name="remarks"></label>
+    <button class="save" type="submit" disabled>Save sale</button>
+  </form>
+
+  <!-- EXPENSE -->
+  <form id="expense" class="tab" novalidate autocomplete="off">
+    <h1>New expense</h1>
+    <label class="field"><span>Date</span><input type="date" name="date"></label>
+    <label class="field"><span>Category</span><select name="category"></select></label>
+    <label class="field"><span>Description</span><input name="description" placeholder="e.g. Shop assistant salary, January"></label>
+    <label class="field amount"><span>Amount (MK)</span><input name="amount" inputmode="numeric"></label>
+    <div class="field"><span>Paid by</span><div class="chips" data-name="paidBy"></div></div>
+    <label class="field"><span>Remarks <em>optional</em></span><input name="remarks"></label>
+    <div class="hint" id="expenseHint"></div>
+    <button class="save" type="submit" disabled>Save expense</button>
+  </form>
+
+  <!-- STOCK -->
+  <form id="stock" class="tab" novalidate autocomplete="off">
+    <h1>Stock in or out</h1>
+    <label class="field"><span>Date</span><input type="date" name="date"></label>
+    <div class="field"><span>Product</span>
+      <button type="button" class="picker-btn empty" data-picker="stock"><span class="pk-code">Choose a product</span><span class="pk-name"></span></button>
+    </div>
+    <label class="field"><span>What happened</span><select name="type"></select></label>
+    <div class="field"><span>Quantity</span>
+      <div class="stepper" style="max-width:12rem"><button type="button" data-step="-1" aria-label="One less">−</button><input name="qty" inputmode="decimal" value="1" aria-label="Quantity"><button type="button" data-step="1" aria-label="One more">+</button></div>
+    </div>
+    <label class="field amount cost-field" hidden><span>Total cost, all items (MK)</span><input name="cost" inputmode="numeric" placeholder="goods + shipping + fees"></label>
+    <label class="field"><span>Remarks <em>optional</em></span><input name="remarks"></label>
+    <button class="save" type="submit" disabled>Save stock change</button>
+  </form>
+
+  <!-- RECORDS -->
+  <section id="records" class="tab">
+    <h1>Records</h1>
+    <div id="sendBanner"></div>
+    <div class="sendbox">
+      <div class="big" id="unsentTitle">Nothing waiting to be sent</div>
+      <p id="unsentNote">New records will appear here.</p>
+      <button class="save" type="button" id="sendBtn">Send Excel file</button>
+      <button class="linkbtn" type="button" id="sendAllBtn">Send everything again (backup)</button>
+    </div>
+    <div id="recList"></div>
+    <h2>Products</h2>
+    <p class="prodlist" id="prodCount"></p>
+    <details id="priceBox">
+      <summary style="cursor:pointer;color:var(--cognac);padding:6px 0">Change a price</summary>
+      <p class="prodlist" style="margin:6px 0 4px">New prices apply to this phone only. Change the same price in your tracker's Products sheet.</p>
+      <input type="search" id="priceSearch" placeholder="Find a product" aria-label="Find a product">
+      <div id="priceList"></div>
+    </details>
+    <details>
+      <summary style="cursor:pointer;color:var(--cognac);padding:6px 0">Add a product</summary>
+      <form id="addProd" novalidate autocomplete="off" style="margin-top:10px">
+        <label class="field"><span>Code</span><input name="code" placeholder="e.g. LB013"></label>
+        <label class="field"><span>Name, exactly as in your tracker's Products sheet</span><input name="name" placeholder="e.g. LB013 Laptop bag brown"></label>
+        <label class="field amount"><span>Price (MK)</span><input name="price" inputmode="numeric"></label>
+        <button class="save" type="submit" style="position:static">Add product</button>
+      </form>
+      <div class="prodlist" id="customProds"></div>
+    </details>
+  </section>
+</main>
+
+<div class="sheet" id="picker" hidden>
+  <div class="sheet-head"><input type="search" id="pickSearch" placeholder="Search code or name" aria-label="Search products"><button type="button" id="pickClose">Close</button></div>
+  <div class="sheet-list" id="pickList"></div>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="sale" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Sale</button>
+  <button type="button" role="tab" data-tab="expense" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>Expense</button>
+  <button type="button" role="tab" data-tab="stock" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4-9-4z"/><path d="M3 8v8l9 4 9-4V8"/><path d="M12 12v8"/></svg>Stock</button>
+  <button type="button" role="tab" data-tab="records" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>Records<span class="badge" id="badge" hidden>0</span></button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const BASE_PRODUCTS = [["LB001", "LB001 Full grain flap laptop bag, brown", 345000], ["LB002", "LB002 Full grain laptop bag with front pockets", 365000], ["LB013", "LB013 Leather laptop bag", 420000], ["LB003", "LB003 Crazy horse flap laptop bag, coffee", 420000], ["LB004", "LB004 Leather laptop bag with front pocket, black", 390660], ["LB005", "LB005 Leather laptop tote, black", 355000], ["LB0012", "LB0012 Full grain briefcase with contrast stitching, brown", 390000], ["LB007", "LB007 Crazy horse laptop briefcase, brown", 410000], ["LB008", "LB008 Laptop bag with two flap pockets", 390000], ["LB009", "LB009 Crazy horse laptop bag, brown", 405000], ["LB011", "LB011 Slim crazy horse laptop bag, brown", 345000], ["BP001", "BP001 Full grain backpack, brown", 460360], ["BP002", "BP002 Top grain backpack, coffee", 530060], ["BP003", "BP003 Full grain backpack, coffee", 460000], ["BP004BR", "BP004BR Full grain backpack, brown", 418540], ["BP004CF", "BP004CF Full grain backpack, coffee", 405000], ["DB001", "DB001 Crazy horse duffel bag, brown", 440000], ["DB002", "DB002 Crazy horse duffel bag, black", 440000], ["DB003", "DB003 Patchwork crazy horse duffel bag", 425000], ["MB001", "MB001 Compact messenger bag, black", 135000], ["MB002", "MB002 Crazy horse messenger bag, coffee", 200000], ["WB001", "WB001 Top grain waist bag, brown", 145000], ["PH001", "PH001 Crazy horse passport holder, brown", 65790], ["BW001", "BW001 Crazy horse bifold wallet", 60000], ["LW002BL", "LW002BL Long zip wallet, black", 70000], ["LW001BR", "LW001BR Long wallet, brown", 75000], ["CH001", "CH001 Crazy horse card holder, brown", 55000], ["BELT001", "BELT001 Cowhide belt 3.5 cm, black", 60000], ["BELT002", "BELT002 Cowhide belt 3 cm, black", 60000], ["BELT003", "BELT003 Cowhide belt, brown", 60000], ["", "Leather shoes", 295000], ["", "Goat leather hide (raw material)", 60000], ["", "Leather hides, Cape Town (raw material)", 0], ["", "Handmade card holder", 55000], ["", "Handmade belt", 60000]];
+const PAY = [['Cash','Cash'],['Airtel Money','Airtel Money'],['TNM Mpamba','Mpamba'],['Bank transfer','Bank'],['POS / card','POS / card']];
+const EXP = ['Rent & city rates','Staff wages & fees','Owner salary','Marketing, ads & subscriptions','POS & transfer fees','Tax & compliance','Shop supplies & packaging','Transport & delivery','Training & development','Other operating','Stock order payment','Owner drawings / loan repayment'];
+const MOVES = ['Received from supplier','Made locally','Faulty / damaged','Missing / stolen','Own use / gift','Used for crafting','Count correction (+)','Count correction (-)'];
+const COSTED = ['Received from supplier','Made locally'];
+const KEY_REC = 'lm-records-v1', KEY_PROD = 'lm-products-v1', KEY_SENT = 'lm-lastsent-v1', KEY_PRICE = 'lm-prices-v1';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const num = v => { const n = parseFloat(String(v || '').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const niceDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+
+let storageOK = true;
+function load(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { storageOK = false; return fallback; } }
+function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { storageOK = false; return false; } }
+let records = load(KEY_REC, []);
+let customProducts = load(KEY_PROD, []);
+let priceOverrides = load(KEY_PRICE, {});
+const products = () => BASE_PRODUCTS.map(([code, name, price]) => ({ code, name, price })).concat(customProducts)
+  .map(p => (priceOverrides[p.name] ? Object.assign({}, p, { price: priceOverrides[p.name], base: p.price }) : p));
+const shortName = p => p.code && p.name.startsWith(p.code + ' ') ? p.name.slice(p.code.length + 1) : p.name;
+function groupOf(code) {
+  const c = (code || '').toUpperCase();
+  if (c.startsWith('LB')) return 'Laptop bags';
+  if (c.startsWith('BP')) return 'Backpacks';
+  if (c.startsWith('DB')) return 'Duffel bags';
+  if (c.startsWith('MB') || c.startsWith('WB')) return 'Messenger and waist bags';
+  if (c.startsWith('BELT')) return 'Belts';
+  if (/^(PH|BW|LW|CH)/.test(c)) return 'Wallets and card holders';
+  return 'Other';
+}
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
+function save() { if (!store(KEY_REC, records)) toast('Could not save on this phone. Open the app from the home screen in Chrome.'); refresh(); }
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  $$('.tab').forEach(t => t.classList.toggle('active', t.id === name));
+  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
+  if (name === 'records') renderRecords();
+  window.scrollTo(0, 0);
+}
+$$('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ---------- chips & selects ---------- */
+$$('.chips').forEach(box => {
+  PAY.forEach(([val, label]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label; b.dataset.value = val; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => { $$('.chip', box).forEach(c => c.setAttribute('aria-pressed', c === b ? 'true' : 'false')); box.dataset.value = val; validate(box.closest('form')); });
+    box.appendChild(b);
+  });
+});
+$('#expense [name=category]').innerHTML = '<option value="">Choose a category</option>' + EXP.map(e => `<option>${e}</option>`).join('');
+$('#stock [name=type]').innerHTML = '<option value="">Choose what happened</option>' + MOVES.map(e => `<option>${e}</option>`).join('');
+
+/* ---------- product picker ---------- */
+let pickFor = null;
+const chosen = { sale: null, stock: null };
+function renderPick(q) {
+  q = (q || '').trim().toLowerCase();
+  const groups = {};
+  products().forEach(p => { if (!q || p.name.toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q)) (groups[groupOf(p.code)] ||= []).push(p); });
+  const order = ['Laptop bags', 'Backpacks', 'Duffel bags', 'Messenger and waist bags', 'Wallets and card holders', 'Belts', 'Other'];
+  const list = $('#pickList'); list.innerHTML = '';
+  order.filter(g => groups[g]).forEach(g => {
+    const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; list.appendChild(h);
+    groups[g].forEach(p => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'opt';
+      b.innerHTML = `<b></b><span></span><span class="p"></span>`;
+      b.children[0].textContent = p.code || shortName(p); b.children[1].textContent = p.code ? shortName(p) : ' ';
+      b.children[2].textContent = p.price ? 'MK ' + fmt(p.price) : '';
+      b.addEventListener('click', () => choose(p));
+      list.appendChild(b);
+    });
+  });
+  if (!list.children.length) list.innerHTML = '<p class="empty">No product matches. Add it under Records → Products.</p>';
+}
+function openPicker(which) { pickFor = which; $('#pickSearch').value = ''; renderPick(''); $('#picker').hidden = false; setTimeout(() => $('#pickSearch').focus(), 50); }
+function closePicker() { $('#picker').hidden = true; }
+function choose(p) {
+  chosen[pickFor] = p;
+  const btn = $(`[data-picker=${pickFor}]`);
+  btn.classList.remove('empty'); btn.querySelector('.pk-code').textContent = p.code || shortName(p);
+  btn.querySelector('.pk-name').textContent = (p.code ? shortName(p) : '') + (p.price ? '  ·  list price MK ' + fmt(p.price) : '');
+  closePicker();
+  if (pickFor === 'sale') { amountTouched = false; autoAmount(); }
+  validate($('#' + pickFor));
+}
+$$('[data-picker]').forEach(b => b.addEventListener('click', () => openPicker(b.dataset.picker)));
+$('#pickSearch').addEventListener('input', e => renderPick(e.target.value));
+$('#pickClose').addEventListener('click', closePicker);
+
+/* ---------- steppers ---------- */
+$$('.stepper').forEach(st => {
+  const inp = $('input', st);
+  $$('button', st).forEach(b => b.addEventListener('click', () => {
+    inp.value = Math.max(1, num(inp.value) + Number(b.dataset.step));
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  }));
+});
+
+/* ---------- money inputs ---------- */
+$$('.amount input').forEach(inp => {
+  inp.addEventListener('blur', () => { if (num(inp.value)) inp.value = fmt(num(inp.value)); });
+  inp.addEventListener('focus', () => setTimeout(() => { try { inp.select(); } catch (e) {} }, 0));
+});
+
+/* ---------- sale ---------- */
+const sale = $('#sale');
+let amountTouched = false;
+function autoAmount() {
+  const p = chosen.sale; if (!p || amountTouched) { saleHint(); return; }
+  const amt = sale.amount;
+  amt.value = p.price ? fmt(p.price * Math.max(1, num(sale.qty.value))) : '';
+  saleHint();
+}
+function saleHint() {
+  const h = $('#saleHint'), p = chosen.sale; h.className = 'hint'; h.textContent = '';
+  if (!p || !p.price) return;
+  const list = p.price * Math.max(1, num(sale.qty.value)), got = num(sale.amount.value);
+  if (!got) return;
+  if (got < list) {
+    const d = list - got, pct = d / list * 100;
+    h.textContent = `Discount MK ${fmt(d)} (${pct.toFixed(1)}%)` + (pct > 10 ? ' — above your 10% limit' : '');
+    if (pct > 10) h.classList.add('warn');
+  } else if (got > list) { h.textContent = `MK ${fmt(got - list)} above list price`; }
+  else { h.textContent = 'Full list price'; h.classList.add('good'); }
+}
+sale.qty.addEventListener('input', () => { autoAmount(); validate(sale); });
+sale.amount.addEventListener('input', () => { amountTouched = true; saleHint(); validate(sale); });
+
+/* ---------- validation ---------- */
+function validate(form) {
+  let ok = false;
+  if (form.id === 'sale') ok = !!chosen.sale && num(form.qty.value) > 0 && num(form.amount.value) > 0 && !!$('.chips', form).dataset.value && !!form.date.value;
+  if (form.id === 'expense') ok = !!form.category.value && num(form.amount.value) > 0 && !!form.date.value;
+  if (form.id === 'stock') {
+    $('.cost-field', form).hidden = !COSTED.includes(form.type.value);
+    ok = !!chosen.stock && !!form.type.value && num(form.qty.value) > 0 && !!form.date.value;
+  }
+  $('.save', form).disabled = !ok;
+  return ok;
+}
+$$('form.tab').forEach(f => { f.addEventListener('input', () => validate(f)); f.addEventListener('change', () => validate(f)); });
+
+function resetForm(form) {
+  const keepDate = form.date.value;
+  form.reset(); form.date.value = keepDate || todayISO();
+  if (form.qty) form.qty.value = 1;
+  $$('.chips', form).forEach(box => { delete box.dataset.value; $$('.chip', box).forEach(c => c.setAttribute('aria-pressed', 'false')); });
+  const pk = $('.picker-btn', form);
+  if (pk) { chosen[form.id] = null; pk.classList.add('empty'); pk.querySelector('.pk-code').textContent = 'Choose a product'; pk.querySelector('.pk-name').textContent = ''; }
+  amountTouched = false; $$('.hint', form).forEach(h => { h.textContent = ''; h.className = 'hint'; });
+  validate(form);
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+sale.addEventListener('submit', e => {
+  e.preventDefault(); if (!validate(sale)) return;
+  const p = chosen.sale;
+  records.push({ id: newId(), kind: 'sale', date: sale.date.value, item: p.name, qty: num(sale.qty.value), amount: num(sale.amount.value),
+    payment: $('.chips', sale).dataset.value, customer: sale.customer.value.trim(), remarks: sale.remarks.value.trim(), listPrice: p.price || 0, created: new Date().toISOString(), sent: null });
+  save(); toast(`Sale saved: ${p.code || shortName(p)}, MK ${fmt(num(sale.amount.value))}`); resetForm(sale);
+});
+const exp = $('#expense');
+exp.addEventListener('submit', e => {
+  e.preventDefault(); if (!validate(exp)) return;
+  records.push({ id: newId(), kind: 'expense', date: exp.date.value, category: exp.category.value, description: exp.description.value.trim(), amount: num(exp.amount.value),
+    paidBy: $('.chips', exp).dataset.value || '', remarks: exp.remarks.value.trim(), created: new Date().toISOString(), sent: null });
+  save(); toast(`Expense saved: MK ${fmt(num(exp.amount.value))}`); resetForm(exp);
+});
+const stk = $('#stock');
+stk.addEventListener('submit', e => {
+  e.preventDefault(); if (!validate(stk)) return;
+  const p = chosen.stock;
+  records.push({ id: newId(), kind: 'stock', date: stk.date.value, item: p.name, type: stk.type.value, qty: num(stk.qty.value),
+    cost: COSTED.includes(stk.type.value) ? num(stk.cost.value) : 0, remarks: stk.remarks.value.trim(), created: new Date().toISOString(), sent: null });
+  save(); toast(`Stock change saved: ${p.code || shortName(p)}`); resetForm(stk);
+});
+
+/* ---------- header, badge, records ---------- */
+function refresh() {
+  const t = todayISO();
+  const todays = records.filter(r => r.kind === 'sale' && r.date === t);
+  const total = todays.reduce((a, r) => a + r.amount, 0), items = todays.reduce((a, r) => a + r.qty, 0);
+  $('#todayTotal').textContent = 'MK ' + fmt(total);
+  $('#todayNote').textContent = todays.length ? `Today: ${items} item${items === 1 ? '' : 's'} sold` : 'No sales yet today';
+  const unsent = records.filter(r => !r.sent).length, b = $('#badge');
+  b.hidden = !unsent; b.textContent = unsent > 99 ? '99+' : unsent;
+}
+function describe(r) {
+  const p = products().find(x => x.name === r.item);
+  const label = p ? (p.code || shortName(p)) : r.item;
+  if (r.kind === 'sale') return { t: label, s: [p ? shortName(p) : '', r.payment, r.customer].filter(Boolean).join(', '), a: 'MK ' + fmt(r.amount), sm: r.qty > 1 ? `${r.qty} items` : '1 item' };
+  if (r.kind === 'expense') return { t: r.category, s: [r.description, r.paidBy].filter(Boolean).join(', '), a: 'MK ' + fmt(r.amount), sm: 'expense' };
+  return { t: label + ': ' + r.type.toLowerCase(), s: r.remarks || (p ? shortName(p) : ''), a: (COSTED.includes(r.type) || r.type === 'Count correction (+)' ? '+' : '−') + r.qty, sm: r.cost ? 'MK ' + fmt(r.cost) : 'stock' };
+}
+function renderRecords() {
+  const unsent = records.filter(r => !r.sent);
+  const c = k => unsent.filter(r => r.kind === k).length;
+  const parts = [[c('sale'), 'sale'], [c('expense'), 'expense'], [c('stock'), 'stock change']].filter(x => x[0]).map(([n, w]) => `${n} ${w}${n === 1 ? '' : 's'}`);
+  $('#unsentTitle').textContent = unsent.length ? parts.join(', ') + ' not sent yet' : 'Nothing waiting to be sent';
+  const last = load(KEY_SENT, null);
+  $('#unsentNote').textContent = (last ? `Last Excel file sent ${niceDate(last.slice(0, 10))}. ` : '') + 'Records are saved on this phone until you send them.';
+  $('#sendBtn').disabled = !unsent.length;
+  const oldest = unsent.reduce((m, r) => (!m || r.created < m ? r.created : m), null);
+  const days = oldest ? Math.floor((Date.now() - new Date(oldest)) / 86400000) : 0;
+  $('#sendBanner').innerHTML = days >= 7 ? `<div class="banner">Your oldest unsent record is ${days} days old. Send the Excel file now so nothing is lost if the phone is reset.</div>` : '';
+  if (!storageOK) $('#sendBanner').innerHTML += '<div class="banner">This browser is not saving records. Open the app from its home-screen icon in Chrome.</div>';
+
+  const list = $('#recList'); list.innerHTML = '';
+  if (!records.length) { list.innerHTML = '<p class="empty">No records yet. Your first sale will show here.</p>'; }
+  const sorted = [...records].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)).slice(0, 300);
+  let day = '';
+  sorted.forEach(r => {
+    if (r.date !== day) { day = r.date; const h = document.createElement('div'); h.className = 'day'; h.textContent = niceDate(day); list.appendChild(h); }
+    const d = describe(r), el = document.createElement('div'); el.className = 'rec';
+    el.innerHTML = `<button type="button" class="main"><span class="t"></span><span class="a"></span><span class="s"></span></button><div class="actions"><button type="button" class="del">Delete</button></div>`;
+    const tEl = $('.t', el); if (!r.sent) { const dot = document.createElement('i'); dot.className = 'unsent'; dot.title = 'Not sent yet'; tEl.appendChild(dot); }
+    tEl.appendChild(document.createTextNode(d.t));
+    $('.a', el).textContent = d.a; const sm = document.createElement('small'); sm.textContent = d.sm; $('.a', el).appendChild(sm);
+    $('.s', el).textContent = d.s || ' ';
+    $('.main', el).addEventListener('click', () => el.classList.toggle('open'));
+    const del = $('.del', el);
+    del.addEventListener('click', () => {
+      if (del.dataset.armed) { records = records.filter(x => x.id !== r.id); save(); renderRecords(); toast('Record deleted'); }
+      else { del.dataset.armed = '1'; del.textContent = 'Tap again to delete'; setTimeout(() => { delete del.dataset.armed; del.textContent = 'Delete'; }, 3000); }
+    });
+    list.appendChild(el);
+  });
+  const nCustom = customProducts.length;
+  const nChanged = Object.keys(priceOverrides).length;
+  $('#prodCount').textContent = `${BASE_PRODUCTS.length} products from your tracker` + (nCustom ? `, plus ${nCustom} you added` : '') + (nChanged ? `. ${nChanged} price${nChanged === 1 ? '' : 's'} changed on this phone.` : '.');
+  renderPrices($('#priceSearch').value);
+  $('#customProds').innerHTML = customProducts.map(p => `<div><span>${escapeHtml(p.name)}</span><span>MK ${fmt(p.price)}</span></div>`).join('');
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function renderPrices(q) {
+  q = (q || '').trim().toLowerCase();
+  const box = $('#priceList'); box.innerHTML = '';
+  products().filter(p => !q || p.name.toLowerCase().includes(q)).forEach(p => {
+    const row = document.createElement('div'); row.className = 'prow' + (p.base ? ' changed' : '');
+    row.innerHTML = '<div><b></b><span></span></div><input inputmode="numeric" aria-label="New price"><button type="button">Save</button>';
+    row.querySelector('b').textContent = p.code || shortName(p);
+    row.querySelector('span').textContent = p.code ? shortName(p) : '';
+    const inp = row.querySelector('input'); inp.value = p.price ? fmt(p.price) : '';
+    inp.addEventListener('focus', () => setTimeout(() => { try { inp.select(); } catch (e) {} }, 0));
+    row.querySelector('button').addEventListener('click', () => {
+      const v = num(inp.value);
+      const orig = BASE_PRODUCTS.find(x => x[1] === p.name);
+      if (!v || (orig && v === orig[2])) delete priceOverrides[p.name]; else priceOverrides[p.name] = v;
+      store(KEY_PRICE, priceOverrides);
+      toast(`Price saved: ${p.code || shortName(p)}, MK ${fmt(v || (orig ? orig[2] : 0))}`);
+      renderRecords();
+    });
+    box.appendChild(row);
+  });
+}
+$('#priceSearch').addEventListener('input', e => renderPrices(e.target.value));
+
+$('#addProd').addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target;
+  const code = f.code.value.trim().toUpperCase(), name = f.name.value.trim(), price = num(f.price.value);
+  if (!name) { toast('Enter the product name as it appears in your tracker.'); return; }
+  if (products().some(p => p.name.toLowerCase() === name.toLowerCase())) { toast('That product is already on the list.'); return; }
+  customProducts.push({ code, name, price }); store(KEY_PROD, customProducts); f.reset(); renderRecords(); toast('Product added: ' + name);
+});
+
+/* ---------- Excel export (no internet needed) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  const now = new Date(), dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF, dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true);
+    c.setUint32(42, offset, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    offset += 30 + nb.length + data.length;
+  }
+  const csize = central.reduce((a, x) => a + x.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xesc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+const colL = i => String.fromCharCode(65 + i);
+function sheetXml(rows, widths) {
+  const cols = '<cols>' + widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>';
+  const body = rows.map((row, ri) => `<row r="${ri + 1}">` + row.map((v, ci) => {
+    const ref = colL(ci) + (ri + 1);
+    if (v === '' || v === null || v === undefined) return '';
+    if (ri === 0) return `<c r="${ref}" t="inlineStr" s="1"><is><t>${xesc(v)}</t></is></c>`;
+    if (v && typeof v === 'object' && v.date) { const [y, m, d] = v.date.split('-').map(Number); return `<c r="${ref}" s="2"><v>${(Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000}</v></c>`; }
+    if (typeof v === 'number') return `<c r="${ref}" s="3"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>`;
+}
+function workbook(sheets) {
+  const NS = 'http://schemas.openxmlformats.org/';
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` + sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${NS}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}spreadsheetml/2006/main" xmlns:r="${NS}officeDocument/2006/relationships"><sheets>` + sheets.map((s, i) => `<sheet name="${xesc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}package/2006/relationships">` + sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${NS}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="${NS}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yy"/><numFmt numFmtId="165" formatCode="#,##0"/></numFmts><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`],
+  ];
+  sheets.forEach((s, i) => files.push([`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.rows, s.widths)]));
+  return zip(files);
+}
+function buildExport(list) {
+  const by = k => list.filter(r => r.kind === k).sort((a, b) => (a.date + a.created).localeCompare(b.date + b.created));
+  return workbook([
+    { name: 'Sales', widths: [11, 36, 6, 16, 14, 18, 24], rows: [['Date', 'Item (pick from list)', 'Qty', 'Amount received', 'Payment', 'Customer', 'Remarks']].concat(by('sale').map(r => [{ date: r.date }, r.item, r.qty, r.amount, r.payment, r.customer, r.remarks])) },
+    { name: 'Stock In-Out', widths: [11, 36, 22, 7, 16, 28], rows: [['Date', 'Item (pick from list)', 'Type', 'Qty', 'Total cost (MWK)', 'Remarks']].concat(by('stock').map(r => [{ date: r.date }, r.item, r.type, r.qty, r.cost || '', r.remarks])) },
+    { name: 'Expenses', widths: [11, 30, 34, 14, 14, 26], rows: [['Date', 'Category (pick)', 'Description', 'Amount (MWK)', 'Paid by', 'Remarks']].concat(by('expense').map(r => [{ date: r.date }, r.category, r.description, r.amount, r.paidBy, r.remarks])) },
+    { name: 'How to paste', widths: [100], rows: [['How to add these records to your 2027 tracker'], ['On each sheet, copy the rows below the heading row.'], ['In the 2027 tracker, open the sheet with the same name, click the first empty cell in column A and paste.'], ['The columns are in the same order as the tracker, so stock, profit and the monthly summary update by themselves.']] },
+  ]);
+}
+async function sendFile(all) {
+  const list = all ? records : records.filter(r => !r.sent);
+  if (!list.length) { toast('Nothing to send yet.'); return; }
+  const stamp = todayISO();
+  const fname = `Leather Matters ${all ? 'all records' : 'records'} ${stamp}.xlsx`;
+  const blob = buildExport(list);
+  const file = new File([blob], fname, { type: blob.type });
+  let done = false;
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fname }); done = true; }
+  } catch (e) { if (e && e.name === 'AbortError') { toast('Not sent. Your records are still saved.'); return; } }
+  if (!done) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); done = true;
+  }
+  if (done) {
+    const ts = new Date().toISOString(); list.forEach(r => { if (!r.sent) r.sent = ts; });
+    store(KEY_SENT, ts); save(); renderRecords();
+    toast(`Excel file ready: ${list.length} record${list.length === 1 ? '' : 's'}`);
+  }
+}
+$('#sendBtn').addEventListener('click', () => sendFile(false));
+$('#sendAllBtn').addEventListener('click', () => sendFile(true));
+window.__lm = { buildExport, records: () => records };
+
+/* ---------- start ---------- */
+$$('form.tab').forEach(f => { f.date.value = todayISO(); validate(f); });
+refresh();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
