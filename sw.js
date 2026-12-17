@@ -1,5 +1,5 @@
 // Keeps the app working with no internet: everything it needs is saved on the phone.
-const CACHE = 'lm-sales-v1';
+const CACHE = 'lm-sales-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {

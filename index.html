@@ -203,7 +203,8 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
     <div class="sendbox">
       <div class="big" id="unsentTitle">Nothing waiting to be sent</div>
       <p id="unsentNote">New records will appear here.</p>
-      <button class="save" type="button" id="sendBtn">Send Excel file</button>
+      <button class="save" type="button" id="sendBtn">Send records</button>
+      <button class="linkbtn" type="button" id="downloadBtn">Download one Excel file instead</button><br>
       <button class="linkbtn" type="button" id="sendAllBtn">Send everything again (backup)</button>
     </div>
     <div id="recList"></div>
@@ -448,11 +449,11 @@ function renderRecords() {
   const parts = [[c('sale'), 'sale'], [c('expense'), 'expense'], [c('stock'), 'stock change']].filter(x => x[0]).map(([n, w]) => `${n} ${w}${n === 1 ? '' : 's'}`);
   $('#unsentTitle').textContent = unsent.length ? parts.join(', ') + ' not sent yet' : 'Nothing waiting to be sent';
   const last = load(KEY_SENT, null);
-  $('#unsentNote').textContent = (last ? `Last Excel file sent ${niceDate(last.slice(0, 10))}. ` : '') + 'Records are saved on this phone until you send them.';
-  $('#sendBtn').disabled = !unsent.length;
+  $('#unsentNote').textContent = (last ? `Last sent ${niceDate(last.slice(0, 10))}. ` : '') + 'Send records opens WhatsApp, Gmail and other apps. Records stay on this phone until you send them.';
+  $('#sendBtn').disabled = !unsent.length; $('#downloadBtn').hidden = !unsent.length;
   const oldest = unsent.reduce((m, r) => (!m || r.created < m ? r.created : m), null);
   const days = oldest ? Math.floor((Date.now() - new Date(oldest)) / 86400000) : 0;
-  $('#sendBanner').innerHTML = days >= 7 ? `<div class="banner">Your oldest unsent record is ${days} days old. Send the Excel file now so nothing is lost if the phone is reset.</div>` : '';
+  $('#sendBanner').innerHTML = days >= 7 ? `<div class="banner">Your oldest unsent record is ${days} days old. Send your records now so nothing is lost if the phone is reset.</div>` : '';
   if (!storageOK) $('#sendBanner').innerHTML += '<div class="banner">This browser is not saving records. Open the app from its home-screen icon in Chrome.</div>';
 
   const list = $('#recList'); list.innerHTML = '';
@@ -564,39 +565,68 @@ function workbook(sheets) {
   sheets.forEach((s, i) => files.push([`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.rows, s.widths)]));
   return zip(files);
 }
+const HEAD = {
+  sale: ['Date', 'Item (pick from list)', 'Qty', 'Amount received', 'Payment', 'Customer', 'Remarks'],
+  stock: ['Date', 'Item (pick from list)', 'Type', 'Qty', 'Total cost (MWK)', 'Remarks'],
+  expense: ['Date', 'Category (pick)', 'Description', 'Amount (MWK)', 'Paid by', 'Remarks'],
+};
+function exportRows(list, kind, dateCell) {
+  const rows = list.filter(r => r.kind === kind).sort((a, b) => (a.date + a.created).localeCompare(b.date + b.created));
+  const d = r => dateCell(r.date);
+  if (kind === 'sale') return rows.map(r => [d(r), r.item, r.qty, r.amount, r.payment, r.customer, r.remarks]);
+  if (kind === 'stock') return rows.map(r => [d(r), r.item, r.type, r.qty, r.cost || '', r.remarks]);
+  return rows.map(r => [d(r), r.category, r.description, r.amount, r.paidBy, r.remarks]);
+}
 function buildExport(list) {
-  const by = k => list.filter(r => r.kind === k).sort((a, b) => (a.date + a.created).localeCompare(b.date + b.created));
+  const x = k => [HEAD[k]].concat(exportRows(list, k, iso => ({ date: iso })));
   return workbook([
-    { name: 'Sales', widths: [11, 36, 6, 16, 14, 18, 24], rows: [['Date', 'Item (pick from list)', 'Qty', 'Amount received', 'Payment', 'Customer', 'Remarks']].concat(by('sale').map(r => [{ date: r.date }, r.item, r.qty, r.amount, r.payment, r.customer, r.remarks])) },
-    { name: 'Stock In-Out', widths: [11, 36, 22, 7, 16, 28], rows: [['Date', 'Item (pick from list)', 'Type', 'Qty', 'Total cost (MWK)', 'Remarks']].concat(by('stock').map(r => [{ date: r.date }, r.item, r.type, r.qty, r.cost || '', r.remarks])) },
-    { name: 'Expenses', widths: [11, 30, 34, 14, 14, 26], rows: [['Date', 'Category (pick)', 'Description', 'Amount (MWK)', 'Paid by', 'Remarks']].concat(by('expense').map(r => [{ date: r.date }, r.category, r.description, r.amount, r.paidBy, r.remarks])) },
+    { name: 'Sales', widths: [11, 36, 6, 16, 14, 18, 24], rows: x('sale') },
+    { name: 'Stock In-Out', widths: [11, 36, 22, 7, 16, 28], rows: x('stock') },
+    { name: 'Expenses', widths: [11, 30, 34, 14, 14, 26], rows: x('expense') },
     { name: 'How to paste', widths: [100], rows: [['How to add these records to your 2027 tracker'], ['On each sheet, copy the rows below the heading row.'], ['In the 2027 tracker, open the sheet with the same name, click the first empty cell in column A and paste.'], ['The columns are in the same order as the tracker, so stock, profit and the monthly summary update by themselves.']] },
   ]);
 }
-async function sendFile(all) {
+const csvCell = v => { if (v === null || v === undefined) return ''; const t = String(v); return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+function buildCsvFiles(list, stamp) {
+  const parts = [['sale', 'sales'], ['expense', 'expenses'], ['stock', 'stock in-out']];
+  return parts.map(([k, label]) => {
+    const rows = exportRows(list, k, iso => iso);
+    if (!rows.length) return null;
+    const text = '\ufeff' + [HEAD[k]].concat(rows).map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    return new File([text], `Leather Matters ${label} ${stamp}.csv`, { type: 'text/csv' });
+  }).filter(Boolean);
+}
+function markSent(list) {
+  const ts = new Date().toISOString(); list.forEach(r => { if (!r.sent) r.sent = ts; });
+  store(KEY_SENT, ts); save(); renderRecords();
+}
+async function sendFile(all, mode) {
   const list = all ? records : records.filter(r => !r.sent);
   if (!list.length) { toast('Nothing to send yet.'); return; }
   const stamp = todayISO();
+  if (mode !== 'download') {
+    const files = buildCsvFiles(list, stamp);
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try {
+        await navigator.share({ files, title: `Leather Matters records ${stamp}` });
+        markSent(list); toast(`Sent: ${list.length} record${list.length === 1 ? '' : 's'}`); return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') { toast('Not sent. Your records are still saved.'); return; }
+      }
+    }
+    toast('This phone cannot share files directly, so the Excel file was downloaded instead.');
+  }
   const fname = `Leather Matters ${all ? 'all records' : 'records'} ${stamp}.xlsx`;
   const blob = buildExport(list);
-  const file = new File([blob], fname, { type: blob.type });
-  let done = false;
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fname }); done = true; }
-  } catch (e) { if (e && e.name === 'AbortError') { toast('Not sent. Your records are still saved.'); return; } }
-  if (!done) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); done = true;
-  }
-  if (done) {
-    const ts = new Date().toISOString(); list.forEach(r => { if (!r.sent) r.sent = ts; });
-    store(KEY_SENT, ts); save(); renderRecords();
-    toast(`Excel file ready: ${list.length} record${list.length === 1 ? '' : 's'}`);
-  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  markSent(list);
+  if (mode === 'download') toast(`Excel file downloaded: ${list.length} record${list.length === 1 ? '' : 's'}`);
 }
-$('#sendBtn').addEventListener('click', () => sendFile(false));
-$('#sendAllBtn').addEventListener('click', () => sendFile(true));
-window.__lm = { buildExport, records: () => records };
+$('#sendBtn').addEventListener('click', () => sendFile(false, 'share'));
+$('#sendAllBtn').addEventListener('click', () => sendFile(true, 'share'));
+$('#downloadBtn').addEventListener('click', () => sendFile(false, 'download'));
+window.__lm = { buildExport, buildCsvFiles, records: () => records };
 
 /* ---------- start ---------- */
 $$('form.tab').forEach(f => { f.date.value = todayISO(); validate(f); });

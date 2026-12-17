@@ -1,0 +1,53 @@
+LEATHER MATTERS SALES APP - HOW TO SET IT UP
+
+What it does
+- Records sales, expenses and stock changes on an Android phone, with no internet.
+- Sends everything as an Excel file whose columns match the 2027 Stock and Sales tracker.
+- Records are kept on the phone until you send them.
+
+STEP 1 - Put the app online once (free, about 10 minutes, on a computer)
+1. Go to github.com and create a free account.
+2. Click the + at the top right, then "New repository".
+   Name it lm-sales, choose Public, then click "Create repository".
+3. Click "uploading an existing file". Drag in these 5 files:
+   index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png
+   Then click "Commit changes".
+4. Open Settings > Pages. Under "Branch" choose "main" and "/ (root)", then Save.
+5. Wait a minute and refresh. Your link appears at the top, like:
+   https://YOUR-USERNAME.github.io/lm-sales/
+   Only the product list and prices are online. Your sales stay on the phone.
+
+STEP 2 - Install it on the Android phone (needs internet once)
+1. Open the link in Chrome.
+2. Tap the three dots at the top right, then "Add to home screen" or "Install app".
+3. Open it from the new LM Sales icon. From now on it works without internet.
+   Install it on every phone that records sales (for example yours and Faith's).
+
+STEP 3 - Every week: send and paste
+1. In the app, open Records and tap "Send records". The phone's share menu opens:
+   pick WhatsApp or Gmail and send to yourself. You get up to three files
+   (sales, expenses, stock in-out). They are CSV files, which open in Excel.
+   ("Download one Excel file instead" saves a single .xlsx on the phone.)
+2. On the computer, open each file in Excel and copy the rows below the heading row.
+3. In the 2027 tracker, open the sheet with the same name, click the first empty
+   cell in column A and paste. Stock, profit and the monthly summary update by themselves.
+Each record is sent once. "Send everything again (backup)" re-sends all records.
+
+Keep your records safe
+- Send at least once a week. The app reminds you after 7 days.
+- Do not clear Chrome's data or "storage" for this site; that deletes unsent records.
+- If a phone is lost, only the records not yet sent are lost.
+
+Changing prices
+- In the app: Records > Products > Change a price. It applies to that phone only,
+  so change it on each phone that records sales, and in the tracker's Products
+  sheet (column D).
+- The tracker's Pricing sheet works out prices from the dollar rate: change the
+  rate there before each order.
+
+Adding products
+- In the app: Records > Products > Add a product. Use exactly the same name as in
+  the tracker's Products sheet, so sales match up.
+- For many new products, the product list in index.html can be updated and
+  uploaded again to GitHub (replace the old file). Phones pick up the new version
+  the next time they open the app with internet.
